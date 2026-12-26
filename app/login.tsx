@@ -11,7 +11,7 @@ const OAUTH_AUTHORIZE_URL =
   process.env.EXPO_PUBLIC_CLERK_OAUTH_AUTHORIZE_URL ||
   'https://clerk.oria.moin26.dev/oauth/authorize';
 const OAUTH_CLIENT_ID =
-  process.env.EXPO_PUBLIC_CLERK_OAUTH_CLIENT_ID || 'WE2vyrZ2VpplLV6r';
+  process.env.EXPO_PUBLIC_CLERK_OAUTH_CLIENT_ID || 'WE2vyrZ2VppILV6r';
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();

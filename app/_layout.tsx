@@ -54,6 +54,7 @@ export default function RootLayout() {
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="welcome" />
               <Stack.Screen name="login" />
+              <Stack.Screen name="oauth/callback" />
               <Stack.Screen name="settings" />
               <Stack.Screen name="collection/[id]" />
               <Stack.Screen name="onboarding/interests" />

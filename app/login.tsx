@@ -1,50 +1,55 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable, TextInput, Platform } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Platform } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as WebBrowser from 'expo-web-browser';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft, Mail } from 'lucide-react-native';
-import { BottomSheet } from '@/components/BottomSheet';
-import { useOria } from '@/lib/store';
+import { ArrowLeft } from 'lucide-react-native';
 import { Colors, Fonts, Radii, Spacing } from '@/constants/theme';
 
-const CLERK_HOSTED_SIGN_IN_URL = process.env.EXPO_PUBLIC_CLERK_SIGN_IN_URL;
+const OAUTH_AUTHORIZE_URL =
+  process.env.EXPO_PUBLIC_CLERK_OAUTH_AUTHORIZE_URL ||
+  'https://clerk.oria.moin26.dev/oauth/authorize';
+const OAUTH_CLIENT_ID =
+  process.env.EXPO_PUBLIC_CLERK_OAUTH_CLIENT_ID || 'WE2vyrZ2VpplLV6r';
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
-  const { signInWithEmail, hasOnboarded } = useOria();
-  const [sheetVisible, setSheetVisible] = useState(false);
-  const [email, setEmail] = useState('');
-  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleContinue = async () => {
-    if (CLERK_HOSTED_SIGN_IN_URL) {
-      const targetPath = hasOnboarded ? '/(tabs)' : '/onboarding/interests';
+  const handleOAuthLogin = async () => {
+    setError(null);
+    const redirectUri =
+      Platform.OS === 'web' && typeof window !== 'undefined'
+        ? `${window.location.origin}/oauth/callback`
+        : 'oria://oauth/callback';
+
+    const params = new URLSearchParams({
+      response_type: 'code',
+      client_id: OAUTH_CLIENT_ID,
+      redirect_uri: redirectUri,
+      scope: 'openid profile email',
+    });
+
+    const authUrl = `${OAUTH_AUTHORIZE_URL}?${params.toString()}`;
+
+    try {
       if (Platform.OS === 'web' && typeof window !== 'undefined') {
-        const redirectUrl = encodeURIComponent(`${window.location.origin}${targetPath}`);
-        window.location.href = `${CLERK_HOSTED_SIGN_IN_URL}?redirect_url=${redirectUrl}`;
+        window.location.href = authUrl;
         return;
       }
-      const result = await WebBrowser.openAuthSessionAsync(
-        CLERK_HOSTED_SIGN_IN_URL,
-        `oria://${targetPath.replace(/^\//, '')}`
-      );
-      if (result.type === 'success') {
-        router.replace(targetPath as any);
+
+      const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectUri);
+      if (result.type === 'success' && result.url) {
+        const returned = new URL(result.url);
+        const code = returned.searchParams.get('code');
+        if (code) {
+          router.replace({ pathname: '/oauth/callback', params: { code } } as any);
+        }
       }
-      return;
+    } catch (err: any) {
+      setError(err?.message || 'Unable to start Oria Account sign-in.');
     }
-
-    // Safe dev fallback when EXPO_PUBLIC_CLERK_SIGN_IN_URL is not configured
-    setSent(false);
-    setSheetVisible(true);
-  };
-
-  const handleSendLink = () => {
-    if (!email.trim()) return;
-    setSent(true);
-    signInWithEmail(email);
   };
 
   return (
@@ -65,60 +70,14 @@ export default function LoginScreen() {
         <Text style={styles.subtitle}>
           One calm account for your saved places, lists, and visits.
         </Text>
+        {error && <Text style={styles.errorText}>{error}</Text>}
       </View>
 
       <View style={styles.footer}>
-        <Pressable style={styles.cta} onPress={handleContinue}>
+        <Pressable style={styles.cta} onPress={handleOAuthLogin}>
           <Text style={styles.ctaText}>Continue with Oria Account</Text>
         </Pressable>
       </View>
-
-      <BottomSheet visible={sheetVisible} onClose={() => setSheetVisible(false)}>
-        <View style={styles.sheetIcon}>
-          <Mail size={22} color={Colors.obsidian} strokeWidth={1.5} />
-        </View>
-
-        {!sent ? (
-          <>
-            <Text style={styles.sheetTitle}>Sign in with email</Text>
-            <Text style={styles.sheetSubtitle}>
-              We’ll send a quiet one-time link to your inbox. No password needed.
-            </Text>
-            <TextInput
-              value={email}
-              onChangeText={setEmail}
-              placeholder="you@domain.com"
-              placeholderTextColor={Colors.tertiary}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              style={styles.input}
-            />
-            <Pressable
-              style={[styles.cta, !email.trim() && { opacity: 0.45 }]}
-              disabled={!email.trim()}
-              onPress={handleSendLink}
-            >
-              <Text style={styles.ctaText}>Send sign-in link</Text>
-            </Pressable>
-          </>
-        ) : (
-          <>
-            <Text style={styles.sheetTitle}>Check your email</Text>
-            <Text style={styles.sheetSubtitle}>
-              We sent a magic link to {email.trim()}. Tap continue to proceed with onboarding.
-            </Text>
-            <Pressable
-              style={styles.cta}
-              onPress={() => {
-                setSheetVisible(false);
-                router.push('/onboarding/interests');
-              }}
-            >
-              <Text style={styles.ctaText}>Continue</Text>
-            </Pressable>
-          </>
-        )}
-      </BottomSheet>
     </LinearGradient>
   );
 }
@@ -158,6 +117,13 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     maxWidth: 270,
   },
+  errorText: {
+    fontFamily: Fonts.sans,
+    fontSize: 13,
+    color: Colors.obsidian,
+    marginTop: 8,
+    textAlign: 'center',
+  },
   footer: {
     gap: 12,
   },
@@ -173,39 +139,5 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.sansMedium,
     fontSize: 15,
     color: Colors.white,
-  },
-  sheetIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: Colors.surfaceContainer,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: Spacing.lg,
-  },
-  sheetTitle: {
-    fontFamily: Fonts.serif,
-    fontSize: 28,
-    color: Colors.obsidian,
-    marginBottom: 6,
-  },
-  sheetSubtitle: {
-    fontFamily: Fonts.sans,
-    fontSize: 14,
-    lineHeight: 21,
-    color: Colors.secondary,
-    marginBottom: Spacing.xl,
-  },
-  input: {
-    height: 50,
-    borderRadius: Radii.md,
-    backgroundColor: Colors.background,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    paddingHorizontal: 16,
-    fontFamily: Fonts.sans,
-    fontSize: 15,
-    color: Colors.obsidian,
-    marginBottom: Spacing.lg,
   },
 });

@@ -1,8 +1,9 @@
 import React from 'react';
-import { Tabs, router } from 'expo-router';
+import { Tabs, Redirect, router } from 'expo-router';
 import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Compass, Bookmark, User } from 'lucide-react-native';
+import { useOria } from '@/lib/store';
 import { Colors, Fonts, Radii, Shadows } from '@/constants/theme';
 
 function FloatingTabBar({ state, navigation }: any) {
@@ -62,6 +63,12 @@ function FloatingTabBar({ state, navigation }: any) {
 }
 
 export default function TabsLayout() {
+  const { isAuthenticated } = useOria();
+
+  if (!isAuthenticated) {
+    return <Redirect href="/welcome" />;
+  }
+
   return (
     <Tabs
       tabBar={(props) => <FloatingTabBar {...props} />}

@@ -1,0 +1,1 @@
+export { OriaMap } from './OriaMap';

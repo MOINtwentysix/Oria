@@ -52,10 +52,13 @@ export default function ExploreScreen() {
     coords,
     mapAppearance,
     selectedCategory,
+    isLoadingPlaces,
+    placesError,
     setSelectedCategory,
     toggleLike,
     toggleVisited,
     togglePlaceInCollection,
+    refreshPlacesForBounds,
   } = useOria();
 
   const [selectedId, setSelectedId] = useState<string>(places[0]?.osm_id ?? '');
@@ -88,7 +91,19 @@ export default function ExploreScreen() {
         center={coords}
         appearance={mapAppearance}
         onSelectPlace={handleSelectPin}
+        onBoundsChange={refreshPlacesForBounds}
       />
+
+      {/* Subtle Live Fetching / Error Indicator */}
+      {(isLoadingPlaces || placesError) && (
+        <View style={[styles.statusPillWrap, { top: Math.max(insets.top, 20) + 58 }]} pointerEvents="none">
+          <View style={styles.statusPill}>
+            <Text style={styles.statusPillText}>
+              {isLoadingPlaces ? 'Searching nearby…' : 'OpenStreetMap busy — move map to retry'}
+            </Text>
+          </View>
+        </View>
+      )}
 
       {/* Top Floating Controls */}
       <View style={[styles.topBar, { top: Math.max(insets.top, 20) + 8 }]} pointerEvents="box-none">
@@ -408,6 +423,27 @@ const styles = StyleSheet.create({
       ? ({ backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)' } as any)
       : {}),
     ...Shadows.soft,
+  },
+  statusPillWrap: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    zIndex: 38,
+  },
+  statusPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: Radii.pill,
+    backgroundColor: Colors.glassBg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    ...Shadows.soft,
+  },
+  statusPillText: {
+    fontFamily: Fonts.sansMedium,
+    fontSize: 12,
+    color: Colors.secondary,
   },
   cardsWrap: {
     position: 'absolute',

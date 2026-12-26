@@ -245,11 +245,12 @@ export function OriaProvider({ children }: { children: React.ReactNode }) {
         const res = await fetch(`/api/places?${params.toString()}`);
 
         let fetched: Place[] = [];
-        if (res.ok) {
+        const contentType = res.headers.get('content-type') || '';
+        if (res.ok && contentType.includes('application/json')) {
           const data = (await res.json()) as { places?: Place[] };
           fetched = data.places ?? [];
         } else {
-          // 2. Direct live Overpass fallback if API route isn't hosted (e.g. static SPA)
+          // Direct live Overpass fallback when /api/places is rewritten to index.html (static Vercel SPA)
           fetched = await fetchPlacesInBounds(bounds, city);
         }
 

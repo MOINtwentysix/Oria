@@ -28,7 +28,7 @@ export default function LoginScreen() {
       response_type: 'code',
       client_id: OAUTH_CLIENT_ID,
       redirect_uri: redirectUri,
-      scope: 'openid profile email',
+      scope: 'profile email',
     });
 
     const authUrl = `${OAUTH_AUTHORIZE_URL}?${params.toString()}`;

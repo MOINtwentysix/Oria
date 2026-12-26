@@ -64,6 +64,9 @@ export function OriaMap({
           zoom: 13.5,
           zoomControl: false,
           attributionControl: false,
+          dragging: true,
+          touchZoom: true,
+          tap: true,
         });
 
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -71,7 +74,7 @@ export function OriaMap({
           attribution: '© OpenStreetMap contributors',
         }).addTo(map);
 
-        map.on('moveend', () => {
+        const emitBounds = () => {
           if (!onBoundsChange) return;
           const b = map.getBounds();
           onBoundsChange({
@@ -80,7 +83,11 @@ export function OriaMap({
             north: b.getNorth(),
             east: b.getEast(),
           });
-        });
+        };
+
+        map.on('moveend', emitBounds);
+        // Load places immediately on initial mount before the user pans
+        emitBounds();
 
         mapRef.current = map;
       })
@@ -168,7 +175,7 @@ export function OriaMap({
         style={{
           width: '100%',
           height: '100%',
-          touchAction: 'pan-x pan-y',
+          touchAction: 'none',
           filter:
             appearance === 'warm'
               ? 'sepia(0.18) saturate(0.75) brightness(1.03) contrast(0.95)'

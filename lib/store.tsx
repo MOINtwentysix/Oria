@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Collection, Place, PlaceCategory, UserProfile } from '@/lib/db/schema';
 import { DEFAULT_CITY } from '@/lib/seed';
 import { fetchPlacesInBounds, type MapBounds } from '@/lib/overpass';
@@ -26,6 +27,7 @@ interface OriaContextValue {
   setMapAppearance: (mode: 'warm' | 'minimal') => void;
   completeOnboarding: () => void;
   signInWithEmail: (email: string) => void;
+  signInWithUser: (profile: UserProfile, accessToken?: string) => void;
   signOut: () => void;
   toggleLike: (osmId: string) => void;
   toggleVisited: (osmId: string) => void;
@@ -36,6 +38,7 @@ interface OriaContextValue {
 }
 
 const OriaContext = createContext<OriaContextValue | null>(null);
+const SESSION_STORAGE_KEY = 'oria_auth_session_v1';
 
 export function OriaProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -81,6 +84,31 @@ export function OriaProvider({ children }: { children: React.ReactNode }) {
     setHasOnboarded(true);
   }, []);
 
+  const signInWithUser = useCallback(
+    (profile: UserProfile, accessToken?: string) => {
+      setUser(profile);
+      AsyncStorage.setItem(
+        SESSION_STORAGE_KEY,
+        JSON.stringify({ user: profile, accessToken: accessToken ?? null })
+      ).catch(() => {});
+      loadCollections(profile.id);
+    },
+    [loadCollections]
+  );
+
+  useEffect(() => {
+    AsyncStorage.getItem(SESSION_STORAGE_KEY)
+      .then((raw) => {
+        if (!raw) return;
+        const parsed = JSON.parse(raw) as { user?: UserProfile };
+        if (parsed?.user?.id) {
+          setUser(parsed.user);
+          loadCollections(parsed.user.id);
+        }
+      })
+      .catch(() => {});
+  }, [loadCollections]);
+
   const signInWithEmail = useCallback(
     (email: string) => {
       const clean = email.trim().toLowerCase();
@@ -92,10 +120,9 @@ export function OriaProvider({ children }: { children: React.ReactNode }) {
         email: clean,
         bio: '',
       };
-      setUser(nextUser);
-      loadCollections(nextUser.id);
+      signInWithUser(nextUser);
     },
-    [loadCollections]
+    [signInWithUser]
   );
 
   const signOut = useCallback(() => {
@@ -103,6 +130,7 @@ export function OriaProvider({ children }: { children: React.ReactNode }) {
     setCollections([]);
     setLikedIds(new Set());
     setVisitedIds(new Set());
+    AsyncStorage.removeItem(SESSION_STORAGE_KEY).catch(() => {});
   }, []);
 
   const toggleLike = useCallback(
@@ -313,6 +341,7 @@ export function OriaProvider({ children }: { children: React.ReactNode }) {
         setMapAppearance,
         completeOnboarding,
         signInWithEmail,
+        signInWithUser,
         signOut,
         toggleLike,
         toggleVisited,

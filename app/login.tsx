@@ -1,39 +1,26 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable, Platform } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Platform, ActivityIndicator } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as WebBrowser from 'expo-web-browser';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft } from 'lucide-react-native';
+import { buildOAuthAuthorizeUrl } from '@/lib/oauth';
 import { Colors, Fonts, Radii, Spacing } from '@/constants/theme';
-
-const OAUTH_AUTHORIZE_URL =
-  process.env.EXPO_PUBLIC_CLERK_OAUTH_AUTHORIZE_URL ||
-  'https://clerk.oria.moin26.dev/oauth/authorize';
-const OAUTH_CLIENT_ID =
-  process.env.EXPO_PUBLIC_CLERK_OAUTH_CLIENT_ID || 'WE2vyrZ2VppILV6r';
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const [error, setError] = useState<string | null>(null);
+  const [isStarting, setIsStarting] = useState(false);
 
   const handleOAuthLogin = async () => {
+    if (isStarting) return;
     setError(null);
-    const redirectUri =
-      Platform.OS === 'web' && typeof window !== 'undefined'
-        ? `${window.location.origin}/oauth/callback`
-        : 'oria://oauth/callback';
-
-    const params = new URLSearchParams({
-      response_type: 'code',
-      client_id: OAUTH_CLIENT_ID,
-      redirect_uri: redirectUri,
-      scope: 'profile email',
-    });
-
-    const authUrl = `${OAUTH_AUTHORIZE_URL}?${params.toString()}`;
+    setIsStarting(true);
 
     try {
+      const { authUrl, redirectUri } = await buildOAuthAuthorizeUrl();
+
       if (Platform.OS === 'web' && typeof window !== 'undefined') {
         window.location.href = authUrl;
         return;
@@ -43,12 +30,24 @@ export default function LoginScreen() {
       if (result.type === 'success' && result.url) {
         const returned = new URL(result.url);
         const code = returned.searchParams.get('code');
+        const state = returned.searchParams.get('state') ?? undefined;
+        const oauthError = returned.searchParams.get('error');
+        const errorDescription = returned.searchParams.get('error_description') ?? undefined;
+
+        if (oauthError) {
+          setError(errorDescription || oauthError);
+          setIsStarting(false);
+          return;
+        }
         if (code) {
-          router.replace({ pathname: '/oauth/callback', params: { code } } as any);
+          router.replace({ pathname: '/oauth/callback', params: { code, state } } as any);
+          return;
         }
       }
+      setIsStarting(false);
     } catch (err: any) {
       setError(err?.message || 'Unable to start Oria Account sign-in.');
+      setIsStarting(false);
     }
   };
 
@@ -74,8 +73,16 @@ export default function LoginScreen() {
       </View>
 
       <View style={styles.footer}>
-        <Pressable style={styles.cta} onPress={handleOAuthLogin}>
-          <Text style={styles.ctaText}>Continue with Oria Account</Text>
+        <Pressable
+          style={[styles.cta, isStarting && styles.ctaDisabled]}
+          onPress={handleOAuthLogin}
+          disabled={isStarting}
+        >
+          {isStarting ? (
+            <ActivityIndicator color={Colors.white} />
+          ) : (
+            <Text style={styles.ctaText}>Continue with Oria Account</Text>
+          )}
         </Pressable>
       </View>
     </LinearGradient>
@@ -120,9 +127,11 @@ const styles = StyleSheet.create({
   errorText: {
     fontFamily: Fonts.sans,
     fontSize: 13,
+    lineHeight: 19,
     color: Colors.obsidian,
     marginTop: 8,
     textAlign: 'center',
+    maxWidth: 300,
   },
   footer: {
     gap: 12,
@@ -134,6 +143,9 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.obsidian,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  ctaDisabled: {
+    opacity: 0.7,
   },
   ctaText: {
     fontFamily: Fonts.sansMedium,

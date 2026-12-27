@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Tabs, Redirect, router } from 'expo-router';
-import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Platform, Animated } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Compass, Bookmark, User } from 'lucide-react-native';
 import { useOria } from '@/lib/store';
@@ -9,10 +9,42 @@ import { Colors, Fonts, Radii, Shadows } from '@/constants/theme';
 function FloatingTabBar({ state, navigation }: any) {
   const insets = useSafeAreaInsets();
   const bottomOffset = Math.max(insets.bottom, 16);
+  const [barWidth, setBarWidth] = useState(0);
+  const translateX = useRef(new Animated.Value(0)).current;
+
+  const count = state.routes.length || 3;
+  const padding = 5;
+  const tabWidth = barWidth > 0 ? (barWidth - padding * 2) / count : 0;
+
+  useEffect(() => {
+    if (tabWidth <= 0) return;
+    Animated.spring(translateX, {
+      toValue: state.index * tabWidth,
+      stiffness: 320,
+      damping: 28,
+      mass: 0.9,
+      useNativeDriver: true,
+    }).start();
+  }, [state.index, tabWidth, translateX]);
 
   return (
     <View style={[styles.tabBarOuter, { bottom: bottomOffset }]} pointerEvents="box-none">
-      <View style={styles.pillBar}>
+      <View
+        style={styles.pillBar}
+        onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
+      >
+        {tabWidth > 0 && (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.activeIndicator,
+              {
+                width: tabWidth,
+                transform: [{ translateX }],
+              },
+            ]}
+          />
+        )}
         {state.routes.map((route: any, index: number) => {
           const isFocused = state.index === index;
           const label =
@@ -43,7 +75,7 @@ function FloatingTabBar({ state, navigation }: any) {
             <Pressable
               key={route.key}
               onPress={onPress}
-              style={[styles.tabItem, isFocused && styles.tabItemActive]}
+              style={styles.tabItem}
               accessibilityRole="button"
               accessibilityState={isFocused ? { selected: true } : {}}
               accessibilityLabel={label}
@@ -103,6 +135,16 @@ const styles = StyleSheet.create({
       : {}),
     ...Shadows.medium,
   },
+  activeIndicator: {
+    position: 'absolute',
+    top: 5,
+    left: 5,
+    height: 44,
+    borderRadius: Radii.pill,
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
   tabItem: {
     flex: 1,
     flexDirection: 'row',
@@ -111,11 +153,7 @@ const styles = StyleSheet.create({
     gap: 6,
     height: 44,
     borderRadius: Radii.pill,
-  },
-  tabItemActive: {
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
+    zIndex: 1,
   },
   tabLabel: {
     fontFamily: Fonts.sans,

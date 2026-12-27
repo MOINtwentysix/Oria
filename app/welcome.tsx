@@ -24,7 +24,7 @@ export default function WelcomeScreen() {
 
       <View style={styles.footer}>
         <Text style={styles.terms}>
-          Calm place discovery powered by OpenStreetMap and community likes.
+          discover places like never before
         </Text>
         <Pressable style={styles.cta} onPress={() => router.push('/login')}>
           <Text style={styles.ctaText}>Get started</Text>

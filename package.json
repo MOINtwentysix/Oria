@@ -41,7 +41,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "build:web": "expo export -p web"
+    "build:web": "expo export -p web && node -e \"const fs=require('fs');let h=fs.readFileSync('dist/index.html','utf8');h=h.replace('</head>','<link rel=\\\"manifest\\\" href=\\\"/manifest.json\\\"/><link rel=\\\"apple-touch-icon\\\" href=\\\"/icon.png\\\"/><meta name=\\\"apple-mobile-web-app-capable\\\" content=\\\"yes\\\"/><meta name=\\\"apple-mobile-web-app-status-bar-style\\\" content=\\\"default\\\"/><meta name=\\\"apple-mobile-web-app-title\\\" content=\\\"Oria\\\"/></head>');fs.writeFileSync('dist/index.html',h);\""
   },
   "private": true
 }

@@ -67,7 +67,7 @@ export default function LoginScreen() {
       <View style={styles.center}>
         <Text style={styles.headline}>Sign in to Oria</Text>
         <Text style={styles.subtitle}>
-          One calm account for your saved places, lists, and visits.
+          One account for your saved places, lists, and visits.
         </Text>
         {error && <Text style={styles.errorText}>{error}</Text>}
       </View>

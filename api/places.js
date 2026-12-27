@@ -63,6 +63,43 @@ async function fetchOverpass(minLat, minLng, maxLat, maxLng, city) {
 }
 
 module.exports = async function handler(req, res) {
+  const dbUrl = process.env.DATABASE_URL;
+  if (!dbUrl) {
+    return res.status(500).json({ error: 'Missing DATABASE_URL' });
+  }
+
+  // POST: Cache places fetched by the client browser directly into Neon Postgres
+  if (req.method === 'POST') {
+    try {
+      const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
+      const items = Array.isArray(body.places) ? body.places.slice(0, 45) : [];
+      if (items.length === 0) {
+        return res.status(200).json({ saved: 0 });
+      }
+      const sql = neon(dbUrl);
+      for (const p of items) {
+        if (!p || !p.osm_id || !p.name) continue;
+        await sql`
+          INSERT INTO places (
+            osm_id, name, category, neighborhood, city, lat, lng,
+            address, opening_hours, is_oria_recommended, like_count, updated_at
+          )
+          VALUES (
+            ${p.osm_id}, ${p.name}, ${p.category || 'cafe'},
+            ${p.neighborhood || ''}, ${p.city || ''},
+            ${Number(p.lat || 0)}, ${Number(p.lng || 0)},
+            ${p.address || null}, ${p.opening_hours || null},
+            FALSE, 0, NOW()
+          )
+          ON CONFLICT (osm_id) DO NOTHING
+        `;
+      }
+      return res.status(200).json({ saved: items.length });
+    } catch (err) {
+      return res.status(500).json({ error: err.message || 'Database error saving places.' });
+    }
+  }
+
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
@@ -75,11 +112,6 @@ module.exports = async function handler(req, res) {
 
   if ([minLat, minLng, maxLat, maxLng].some((v) => Number.isNaN(v))) {
     return res.status(400).json({ error: 'Invalid bounding box parameters.' });
-  }
-
-  const dbUrl = process.env.DATABASE_URL;
-  if (!dbUrl) {
-    return res.status(500).json({ error: 'Missing DATABASE_URL' });
   }
 
   try {

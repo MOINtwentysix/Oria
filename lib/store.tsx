@@ -158,10 +158,16 @@ export function OriaProvider({ children }: { children: React.ReactNode }) {
       });
 
       if (!user) return;
+      const placeObj = places.find((p) => p.osm_id === osmId);
       fetch('/api/places/like', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ place_osm_id: osmId, user_id: user.id }),
+        body: JSON.stringify({
+          place_osm_id: osmId,
+          user_id: user.id,
+          user: { username: user.username, display_name: user.display_name },
+          place: placeObj,
+        }),
       })
         .then((res) => (res.ok ? res.json() : null))
         .then((data: { liked: boolean; like_count: number } | null) => {
@@ -180,7 +186,7 @@ export function OriaProvider({ children }: { children: React.ReactNode }) {
         })
         .catch(() => {});
     },
-    [user]
+    [user, places]
   );
 
   const toggleVisited = useCallback((osmId: string) => {
@@ -212,6 +218,8 @@ export function OriaProvider({ children }: { children: React.ReactNode }) {
           body: JSON.stringify({
             action: 'create',
             user_id: user.id,
+            username: user.username,
+            display_name: user.display_name,
             title: temp.title,
             category_label: temp.category_label,
             is_public: isPublic,
@@ -247,6 +255,7 @@ export function OriaProvider({ children }: { children: React.ReactNode }) {
         })
       );
 
+      const placeObj = places.find((p) => p.osm_id === osmId);
       fetch('/api/collections', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -254,10 +263,11 @@ export function OriaProvider({ children }: { children: React.ReactNode }) {
           action: 'toggle_place',
           collection_id: collectionId,
           place_osm_id: osmId,
+          place: placeObj,
         }),
       }).catch(() => {});
     },
-    []
+    [places]
   );
 
   const executeFetchForBounds = useCallback(
@@ -280,10 +290,22 @@ export function OriaProvider({ children }: { children: React.ReactNode }) {
         let fetched: Place[] = [];
         const contentType = res.headers.get('content-type') || '';
         if (res.ok && contentType.includes('application/json')) {
-          const data = (await res.json()) as { places?: Place[] };
+          const data = (await res.json()) as { places?: Place[]; source?: string };
           fetched = data.places ?? [];
+          // If Neon returned empty, fetch live from Overpass in browser and save to Neon
+          if (fetched.length === 0) {
+            const live = await fetchPlacesInBounds(bounds, city);
+            if (live.length > 0) {
+              fetched = live;
+              fetch('/api/places', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ places: live }),
+              }).catch(() => {});
+            }
+          }
         } else {
-          // Direct live Overpass fallback when /api/places is rewritten to index.html (static Vercel SPA)
+          // Direct live Overpass fallback when /api/places is unavailable
           fetched = await fetchPlacesInBounds(bounds, city);
         }
 

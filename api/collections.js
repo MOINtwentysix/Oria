@@ -38,6 +38,23 @@ module.exports = async function handler(req, res) {
         if (!body.collection_id || !body.place_osm_id) {
           return res.status(400).json({ error: 'Missing collection_id or place_osm_id.' });
         }
+
+        // Ensure place exists before linking it to the collection
+        if (body.place && body.place.osm_id) {
+          const p = body.place;
+          await sql`
+            INSERT INTO places (osm_id, name, category, neighborhood, city, lat, lng, address, opening_hours, is_oria_recommended, like_count, updated_at)
+            VALUES (
+              ${p.osm_id}, ${p.name || 'Place'}, ${p.category || 'cafe'},
+              ${p.neighborhood || ''}, ${p.city || ''},
+              ${Number(p.lat || 0)}, ${Number(p.lng || 0)},
+              ${p.address || null}, ${p.opening_hours || null},
+              FALSE, 0, NOW()
+            )
+            ON CONFLICT (osm_id) DO NOTHING
+          `;
+        }
+
         const existing = await sql`
           SELECT 1 FROM collection_places
           WHERE collection_id = ${body.collection_id} AND place_osm_id = ${body.place_osm_id}
@@ -61,6 +78,14 @@ module.exports = async function handler(req, res) {
       if (!body.user_id || !String(body.title || '').trim()) {
         return res.status(400).json({ error: 'Missing user_id or title.' });
       }
+
+      // Ensure user exists in users table (prevents foreign key violation)
+      const fallbackHandle = String(body.username || body.user_id).slice(0, 40);
+      await sql`
+        INSERT INTO users (id, username, display_name)
+        VALUES (${body.user_id}, ${fallbackHandle}, ${body.display_name || fallbackHandle})
+        ON CONFLICT (id) DO NOTHING
+      `;
 
       const [created] = await sql`
         INSERT INTO collections (user_id, title, category_label, is_public)

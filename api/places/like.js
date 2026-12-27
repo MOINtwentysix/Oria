@@ -12,13 +12,36 @@ module.exports = async function handler(req, res) {
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
-    const { place_osm_id, user_id } = body;
+    const { place_osm_id, user_id, place, user } = body;
 
     if (!place_osm_id || !user_id) {
       return res.status(400).json({ error: 'Missing place_osm_id or user_id.' });
     }
 
     const sql = neon(dbUrl);
+
+    // Ensure user exists in users table (prevents foreign key violation)
+    const fallbackHandle = String(user?.username || user_id).slice(0, 40);
+    await sql`
+      INSERT INTO users (id, username, display_name)
+      VALUES (${user_id}, ${fallbackHandle}, ${user?.display_name || fallbackHandle})
+      ON CONFLICT (id) DO NOTHING
+    `;
+
+    // Ensure place exists in places table (prevents foreign key violation)
+    if (place && place.osm_id) {
+      await sql`
+        INSERT INTO places (osm_id, name, category, neighborhood, city, lat, lng, address, opening_hours, is_oria_recommended, like_count, updated_at)
+        VALUES (
+          ${place.osm_id}, ${place.name || 'Place'}, ${place.category || 'cafe'},
+          ${place.neighborhood || ''}, ${place.city || ''},
+          ${Number(place.lat || 0)}, ${Number(place.lng || 0)},
+          ${place.address || null}, ${place.opening_hours || null},
+          FALSE, 0, NOW()
+        )
+        ON CONFLICT (osm_id) DO NOTHING
+      `;
+    }
 
     const existing = await sql`
       SELECT 1 FROM place_likes

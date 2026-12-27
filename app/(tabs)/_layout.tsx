@@ -95,7 +95,11 @@ function FloatingTabBar({ state, navigation }: any) {
 }
 
 export default function TabsLayout() {
-  const { isAuthenticated } = useOria();
+  const { isAuthenticated, isAuthLoaded } = useOria();
+
+  if (!isAuthLoaded) {
+    return <View style={{ flex: 1, backgroundColor: Colors.background }} />;
+  }
 
   if (!isAuthenticated) {
     return <Redirect href="/welcome" />;

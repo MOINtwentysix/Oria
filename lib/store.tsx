@@ -7,6 +7,7 @@ import { fetchPlacesInBounds, type MapBounds } from '@/lib/overpass';
 interface OriaContextValue {
   user: UserProfile | null;
   isAuthenticated: boolean;
+  isAuthLoaded: boolean;
   hasOnboarded: boolean;
   interests: string[];
   locationLabel: string;
@@ -42,6 +43,7 @@ const SESSION_STORAGE_KEY = 'oria_auth_session_v1';
 
 export function OriaProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
+  const [isAuthLoaded, setIsAuthLoaded] = useState<boolean>(false);
   const [hasOnboarded, setHasOnboarded] = useState<boolean>(false);
   const [interests, setInterestsState] = useState<string[]>([]);
   const [locationLabel, setLocationLabel] = useState<string>(DEFAULT_CITY.label);
@@ -106,7 +108,10 @@ export function OriaProvider({ children }: { children: React.ReactNode }) {
           loadCollections(parsed.user.id);
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        setIsAuthLoaded(true);
+      });
   }, [loadCollections]);
 
   const signInWithEmail = useCallback(
@@ -321,6 +326,7 @@ export function OriaProvider({ children }: { children: React.ReactNode }) {
       value={{
         user,
         isAuthenticated: Boolean(user),
+        isAuthLoaded,
         hasOnboarded,
         interests,
         locationLabel,

@@ -133,7 +133,10 @@ export default function ExploreScreen() {
       </View>
 
       {/* Bottom Swipeable Preview Cards */}
-      <View style={[styles.cardsWrap, { bottom: Math.max(insets.bottom, 16) + 70 }]}>
+      <View
+        style={[styles.cardsWrap, { bottom: Math.max(insets.bottom, 16) + 70 }]}
+        pointerEvents="box-none"
+      >
         <FlatList
           ref={listRef}
           data={visiblePlaces}

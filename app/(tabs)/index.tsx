@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo } from 'react';
+import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   Dimensions,
   Platform,
 } from 'react-native';
+import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   MapPin,
@@ -55,11 +56,29 @@ export default function ExploreScreen() {
     isLoadingPlaces,
     placesError,
     setSelectedCategory,
+    setLocation,
     toggleLike,
     toggleVisited,
     togglePlaceInCollection,
     refreshPlacesForBounds,
   } = useOria();
+
+  const locateUser = useCallback(async () => {
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') return;
+      const pos = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+      setLocation('Current location', pos.coords.latitude, pos.coords.longitude);
+    } catch {
+      // Keep current map coordinates if permission denied or unavailable
+    }
+  }, [setLocation]);
+
+  useEffect(() => {
+    locateUser();
+  }, [locateUser]);
 
   const [selectedId, setSelectedId] = useState<string>(places[0]?.osm_id ?? '');
   const [detailPlace, setDetailPlace] = useState<Place | null>(null);
@@ -115,9 +134,7 @@ export default function ExploreScreen() {
         <View style={styles.topActions}>
           <Pressable
             style={styles.glassIconBtn}
-            onPress={() => {
-              if (visiblePlaces[0]) handleSelectPin(visiblePlaces[0]);
-            }}
+            onPress={locateUser}
             accessibilityLabel="Recenter map"
           >
             <LocateFixed size={18} color={Colors.obsidian} strokeWidth={1.5} />

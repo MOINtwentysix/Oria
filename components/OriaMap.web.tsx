@@ -61,11 +61,12 @@ export function OriaMap({
         if (!mounted || !containerRef.current || mapRef.current) return;
         const map = L.map(containerRef.current, {
           center: [center.lat, center.lng],
-          zoom: 13.5,
+          zoom: 14,
           zoomControl: false,
           attributionControl: false,
           dragging: true,
           touchZoom: true,
+          scrollWheelZoom: true,
           tap: true,
         });
 
@@ -101,6 +102,13 @@ export function OriaMap({
       }
     };
   }, []);
+
+  // Recenter Leaflet map when user's GPS coordinates update
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    map.setView([center.lat, center.lng], map.getZoom(), { animate: true });
+  }, [center.lat, center.lng]);
 
   useEffect(() => {
     const win = window as any;
@@ -169,12 +177,15 @@ export function OriaMap({
     <View style={styles.container}>
       <div
         ref={containerRef}
-        onTouchStart={(e) => e.stopPropagation()}
-        onTouchMove={(e) => e.stopPropagation()}
-        onTouchEnd={(e) => e.stopPropagation()}
         style={{
+          position: 'absolute',
+          top: 0,
+          right: 0,
+          bottom: 0,
+          left: 0,
           width: '100%',
           height: '100%',
+          zIndex: 1,
           touchAction: 'none',
           filter:
             appearance === 'warm'

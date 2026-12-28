@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Tabs, Redirect, router } from 'expo-router';
+import { NativeTabs } from 'expo-router/native-tabs';
 import { View, Text, Pressable, StyleSheet, Platform, Animated } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Compass, Bookmark, User } from 'lucide-react-native';
@@ -105,6 +106,40 @@ export default function TabsLayout() {
     return <Redirect href="/welcome" />;
   }
 
+  // Use 100% native iOS (UITabBar / Liquid Glass) & Android (Material 3) tabs
+  if (Platform.OS !== 'web') {
+    return (
+      <NativeTabs
+        tintColor={Colors.obsidian}
+        backgroundColor={Colors.background}
+        blurEffect="systemMaterialLight"
+      >
+        <NativeTabs.Trigger name="index">
+          <NativeTabs.Trigger.Label>Explore</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon
+            sf={{ default: 'safari', selected: 'safari.fill' }}
+            md="explore"
+          />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="saved">
+          <NativeTabs.Trigger.Label>Saved</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon
+            sf={{ default: 'bookmark', selected: 'bookmark.fill' }}
+            md="bookmark"
+          />
+        </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="profile">
+          <NativeTabs.Trigger.Label>Profile</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon
+            sf={{ default: 'person', selected: 'person.fill' }}
+            md="person"
+          />
+        </NativeTabs.Trigger>
+      </NativeTabs>
+    );
+  }
+
+  // Web PWA keeps the animated floating glassmorphic pill tab bar
   return (
     <Tabs
       tabBar={(props) => <FloatingTabBar {...props} />}

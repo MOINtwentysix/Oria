@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Colors, Fonts, Radii, Shadows } from '@/constants/theme';
 import { CategoryIcon } from '@/components/CategoryIcon';
@@ -15,9 +15,26 @@ function getPinTier(likeCount: number): 'dot' | 'sm' | 'md' | 'lg' {
  * Native-ready map surface with scaled cream pill pins.
  * Replace the background canvas with `react-native-maps` MapView in EAS native builds.
  */
-export function OriaMap({ places, selectedId, center, onSelectPlace, appearance = 'warm' }: OriaMapProps) {
+export function OriaMap({
+  places,
+  selectedId,
+  center,
+  onSelectPlace,
+  onBoundsChange,
+  appearance = 'warm',
+}: OriaMapProps) {
   const latSpan = 0.018;
   const lngSpan = 0.036;
+
+  useEffect(() => {
+    if (!onBoundsChange) return;
+    onBoundsChange({
+      south: center.lat - latSpan / 2,
+      west: center.lng - lngSpan / 2,
+      north: center.lat + latSpan / 2,
+      east: center.lng + lngSpan / 2,
+    });
+  }, [center.lat, center.lng, onBoundsChange]);
 
   return (
     <View style={[styles.container, appearance === 'minimal' && styles.minimalBg]}>

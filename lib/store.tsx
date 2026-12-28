@@ -1,8 +1,11 @@
 import React, { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react';
+import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Collection, Place, PlaceCategory, UserProfile } from '@/lib/db/schema';
 import { DEFAULT_CITY } from '@/lib/seed';
 import { fetchPlacesInBounds, type MapBounds } from '@/lib/overpass';
+
+const API_BASE = Platform.OS === 'web' ? '' : 'https://oria-taupe.vercel.app';
 
 interface OriaContextValue {
   user: UserProfile | null;
@@ -62,7 +65,7 @@ export function OriaProvider({ children }: { children: React.ReactNode }) {
 
   const loadCollections = useCallback(async (userId: string) => {
     try {
-      const res = await fetch(`/api/collections?user_id=${encodeURIComponent(userId)}`);
+      const res = await fetch(`${API_BASE}/api/collections?user_id=${encodeURIComponent(userId)}`);
       if (!res.ok) return;
       const data = (await res.json()) as { collections?: Collection[] };
       if (Array.isArray(data.collections)) {
@@ -159,7 +162,7 @@ export function OriaProvider({ children }: { children: React.ReactNode }) {
 
       if (!user) return;
       const placeObj = places.find((p) => p.osm_id === osmId);
-      fetch('/api/places/like', {
+      fetch(`${API_BASE}/api/places/like`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -212,7 +215,7 @@ export function OriaProvider({ children }: { children: React.ReactNode }) {
       setCollections((prev) => [temp, ...prev]);
 
       if (user) {
-        fetch('/api/collections', {
+        fetch(`${API_BASE}/api/collections`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -256,7 +259,7 @@ export function OriaProvider({ children }: { children: React.ReactNode }) {
       );
 
       const placeObj = places.find((p) => p.osm_id === osmId);
-      fetch('/api/collections', {
+      fetch(`${API_BASE}/api/collections`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -285,7 +288,7 @@ export function OriaProvider({ children }: { children: React.ReactNode }) {
           maxLng: String(bounds.east),
           city,
         });
-        const res = await fetch(`/api/places?${params.toString()}`);
+        const res = await fetch(`${API_BASE}/api/places?${params.toString()}`);
 
         let fetched: Place[] = [];
         const contentType = res.headers.get('content-type') || '';
@@ -297,7 +300,7 @@ export function OriaProvider({ children }: { children: React.ReactNode }) {
             const live = await fetchPlacesInBounds(bounds, city);
             if (live.length > 0) {
               fetched = live;
-              fetch('/api/places', {
+              fetch(`${API_BASE}/api/places`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ places: live }),

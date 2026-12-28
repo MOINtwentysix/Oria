@@ -84,6 +84,17 @@ export default function LoginScreen() {
             <Text style={styles.ctaText}>Continue with Oria Account</Text>
           )}
         </Pressable>
+        <Text style={styles.legalNote}>
+          By continuing, you agree to our{' '}
+          <Text style={styles.legalLink} onPress={() => router.push('/terms' as any)}>
+            Terms of Service
+          </Text>{' '}
+          and{' '}
+          <Text style={styles.legalLink} onPress={() => router.push('/privacy' as any)}>
+            Privacy Policy
+          </Text>
+          .
+        </Text>
       </View>
     </LinearGradient>
   );
@@ -151,5 +162,16 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.sansMedium,
     fontSize: 15,
     color: Colors.white,
+  },
+  legalNote: {
+    fontFamily: Fonts.sans,
+    fontSize: 12,
+    lineHeight: 18,
+    color: Colors.secondary,
+    textAlign: 'center',
+  },
+  legalLink: {
+    textDecorationLine: 'underline',
+    color: Colors.obsidian,
   },
 });

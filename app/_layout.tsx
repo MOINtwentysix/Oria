@@ -56,6 +56,8 @@ export default function RootLayout() {
               <Stack.Screen name="login" />
               <Stack.Screen name="oauth/callback" />
               <Stack.Screen name="settings" />
+              <Stack.Screen name="terms" />
+              <Stack.Screen name="privacy" />
               <Stack.Screen name="collection/[id]" />
               <Stack.Screen name="onboarding/interests" />
               <Stack.Screen name="onboarding/how-it-works" />

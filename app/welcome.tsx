@@ -29,6 +29,15 @@ export default function WelcomeScreen() {
         <Pressable style={styles.cta} onPress={() => router.push('/login')}>
           <Text style={styles.ctaText}>Get started</Text>
         </Pressable>
+        <View style={styles.legalLinks}>
+          <Pressable onPress={() => router.push('/terms' as any)}>
+            <Text style={styles.legalLinkText}>Terms of Service</Text>
+          </Pressable>
+          <Text style={styles.legalDot}>·</Text>
+          <Pressable onPress={() => router.push('/privacy' as any)}>
+            <Text style={styles.legalLinkText}>Privacy Policy</Text>
+          </Pressable>
+        </View>
       </View>
     </LinearGradient>
   );
@@ -83,5 +92,22 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.sansMedium,
     fontSize: 15,
     color: Colors.white,
+  },
+  legalLinks: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  legalLinkText: {
+    fontFamily: Fonts.sans,
+    fontSize: 12,
+    color: Colors.secondary,
+    textDecorationLine: 'underline',
+  },
+  legalDot: {
+    fontFamily: Fonts.sans,
+    fontSize: 12,
+    color: Colors.tertiary,
   },
 });

@@ -84,10 +84,20 @@ export default function SettingsScreen() {
 
         <Text style={styles.sectionLabel}>ABOUT</Text>
         <View style={styles.group}>
-          <View style={[styles.row, styles.rowBorder]}>
+          <Pressable
+            style={[styles.row, styles.rowBorder]}
+            onPress={() => router.push('/privacy' as any)}
+          >
             <Text style={styles.rowTitle}>Privacy & data</Text>
             <ChevronRight size={17} color={Colors.secondary} strokeWidth={1.5} />
-          </View>
+          </Pressable>
+          <Pressable
+            style={[styles.row, styles.rowBorder]}
+            onPress={() => router.push('/terms' as any)}
+          >
+            <Text style={styles.rowTitle}>Terms of Service</Text>
+            <ChevronRight size={17} color={Colors.secondary} strokeWidth={1.5} />
+          </Pressable>
           <View style={[styles.row, styles.rowBorder]}>
             <Text style={styles.rowTitle}>OpenStreetMap attribution</Text>
             <Text style={styles.rowValue}>© OSM contributors</Text>

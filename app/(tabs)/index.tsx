@@ -151,7 +151,15 @@ export default function ExploreScreen() {
 
       {/* Bottom Swipeable Preview Cards */}
       <View
-        style={[styles.cardsWrap, { bottom: Math.max(insets.bottom, 16) + 70 }]}
+        style={[
+          styles.cardsWrap,
+          {
+            bottom:
+              Platform.OS === 'web'
+                ? Math.max(insets.bottom, 16) + 70
+                : Math.max(insets.bottom, 16) + 28,
+          },
+        ]}
         pointerEvents="box-none"
       >
         <FlatList
